@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { translateText } from "../i18nRuntime";
+import CategoryBudgetCard from "./CategoryBudgetCard";
 
 export default function OverviewPage({ 
   C, tab, iSt, fmt, toTWD, pnlColor, upd, setModal, confirm, TODAY,
   accs, txns, debts, subs, bills, stocks, pools, expensePools, cats, rates, goals, policies, buckets,
   stSum, stByAcc, stTotMv, stTotCost, visA, totAssets, netWorth, totDebt, totPay, totRec, cashBal,
-  ceMap, CE, AT, PIE, moTxns, moInc, moExp, hTxns, hInc, hExp, subsMo, billsMo, DAYS,
+  catBudgets, ceMap, CE, AT, PIE, moTxns, moInc, moExp, hTxns, hInc, hExp, subsMo, billsMo, DAYS,
   useMvForAssets, setNT, T0, descHistoryByCat, tagsHistory, month,
   selTxn, setSelTxn, delTxn, alertR, alertAmt, passiveMo, grpTxns, rl, prevMo, nextMo, totPools, totExpensePools,
   savingsTargets, setSavingsTarget, removeSavingsTarget, savingsProgress, curYm, nextYm, curSavingsTarget, nextSavingsTarget, showNextMonthReminder, goalCurrentAmount, goalDisplayAmount, guiltFreeGauge, allocSettings,
@@ -166,6 +167,10 @@ export default function OverviewPage({
               </div>
             )}
           </div>
+
+          {/* ── 分類預算：自己選類別分配每月預算，顯示這個月每類花了多少 ── */}
+          <CategoryBudgetCard C={C} iSt={iSt} fmt={fmt} tr={tr} upd={upd} cats={cats} txns={txns} moTxns={moTxns} moInc={moInc} month={month}
+            ceMap={ceMap} catBudgets={catBudgets || {}} isGoalSpendTxn={isGoalSpendTxn} maskStyle={maskStyle} />
 
           {/* ── Tier 2+3：待處理 + 目標進度：左右各半，只有一邊有東西時就佔滿整排 ── */}
           {(pendingChips.length > 0 || pinnedGoals.length > 0) && (

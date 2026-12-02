@@ -1,0 +1,174 @@
+import { useMemo, useState } from "react";
+
+/* ══════════════════════════════════════════════════════
+   分類預算（總覽頁）
+   顏色用 danger/teal/warn 而不是 income/expense：有些主題是台灣習慣（收入紅、支出綠），用 expense 色表示超支會變成綠色
+   ══════════════════════════════════════════════════════
+   自己挑支出類別、每類每月分多少錢，總覽頁顯示「這個月每類已花 / 預算」進度條。
+   預算存在 d.catBudgets = { 食物: 8000, 交通: 2000 … }，每個月套用同一組（會跟著雲端同步）。
+   「已花」的算法跟總覽的支出一樣：扣掉代墊的部分、不算帳戶調整；花目標存款（#目標支出）是事先存好的錢，不算進來。
+   編輯時每個類別旁邊會附「近 3 個月平均」當參考，最下面顯示已分配總額 vs 本月收入。 */
+
+const SKIP_CATS = ["往來帳", "帳戶調整"];
+const spentAmt = (t) => (t.proxyAmt ? t.amt - t.proxyAmt : t.amt);
+
+export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets, isGoalSpendTxn, maskStyle }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({});
+
+  const isBudgetExpense = (t) => t.type === "expense" && !SKIP_CATS.includes(t.cat) && !isGoalSpendTxn(t);
+
+  /* 這個月（總覽目前切到的月份）每個類別花了多少 */
+  const spentByCat = useMemo(() => {
+    const m = {};
+    moTxns.filter(isBudgetExpense).forEach(t => { m[t.cat] = (m[t.cat] || 0) + spentAmt(t); });
+    return m;
+  }, [moTxns]);
+
+  /* 前 3 個月每個類別的月平均，編輯時當參考（沒紀錄的月份不算進分母） */
+  const avgByCat = useMemo(() => {
+    const yms = [1, 2, 3].map(k => {
+      const d = new Date(month.y, month.m - 1 - k, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    });
+    const sum = {}, active = new Set();
+    txns.forEach(t => {
+      const ym = t.date.slice(0, 7);
+      if (!yms.includes(ym)) return;
+      active.add(ym);
+      if (isBudgetExpense(t)) sum[t.cat] = (sum[t.cat] || 0) + spentAmt(t);
+    });
+    const n = active.size || 1;
+    return Object.fromEntries(Object.entries(sum).map(([c, v]) => [c, Math.round(v / n)]));
+  }, [txns, month]);
+
+  const expCats = (cats?.expense || []).filter(c => !SKIP_CATS.includes(c));
+  const rows = Object.entries(catBudgets).filter(([, v]) => +v > 0);
+  const totalBudget = rows.reduce((s, [, v]) => s + +v, 0);
+  const totalSpent = rows.reduce((s, [c]) => s + (spentByCat[c] || 0), 0);
+  /* 沒放預算的類別也有花錢的話，合併成一行「未分配類別」，總額才對得起來 */
+  const unbudgetedSpent = Object.entries(spentByCat).filter(([c]) => !(+catBudgets[c] > 0)).reduce((s, [, v]) => s + v, 0);
+
+  const startEdit = () => {
+    setDraft(Object.fromEntries(Object.entries(catBudgets).filter(([, v]) => +v > 0).map(([c, v]) => [c, String(v)])));
+    setEditing(true);
+  };
+  const save = () => {
+    const clean = {};
+    Object.entries(draft).forEach(([c, v]) => { const n = Math.round(+v); if (n > 0) clean[c] = n; });
+    upd("catBudgets", clean);
+    setEditing(false);
+  };
+  const fillFromAvg = () => {
+    const next = { ...draft };
+    expCats.forEach(c => { if (avgByCat[c] > 0 && !(+next[c] > 0)) next[c] = String(Math.ceil(avgByCat[c] / 100) * 100); });
+    setDraft(next);
+  };
+
+  const cardSt = { margin: "0 16px 12px", padding: "14px 14px", borderRadius: 20, background: C.card };
+  const header = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+        <span style={{ fontSize: 14 }}>📊</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: C.textSub }}>{tr("分類預算")}</span>
+      </div>
+      {!editing && rows.length > 0 && (
+        <button onClick={startEdit} style={{ background: "none", border: "none", cursor: "pointer", color: C.accentL, fontSize: 12, fontWeight: 700 }}>✏️ {tr("編輯")}</button>
+      )}
+    </div>
+  );
+
+  /* ── 編輯模式 ── */
+  if (editing) {
+    const draftTotal = Object.values(draft).reduce((s, v) => s + (+v > 0 ? +v : 0), 0);
+    const left = moInc - draftTotal;
+    const hasAvg = expCats.some(c => avgByCat[c] > 0);
+    return (
+      <div style={cardSt}>
+        {header}
+        <div style={{ fontSize: 11, color: C.muted, marginBottom: 10, lineHeight: 1.5 }}>{tr("每個類別每月要分多少，填 0 或空白代表不設預算。灰字是近 3 個月平均，可以參考。")}</div>
+        {hasAvg && (
+          <button onClick={fillFromAvg} style={{ width: "100%", marginBottom: 10, padding: "8px", borderRadius: 12, background: `${C.accent}18`, border: "none", color: C.accentL, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>✨ {tr("空白的類別用近 3 個月平均填入")}</button>
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {expCats.map(c => (
+            <div key={c} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 16, width: 22, textAlign: "center", flexShrink: 0 }}>{ceMap[c] || "📦"}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c}</div>
+                {avgByCat[c] > 0 && <div style={{ fontSize: 10, color: C.muted }}>{tr("近3月平均")} {fmt(avgByCat[c])}</div>}
+              </div>
+              <input type="number" inputMode="numeric" min="0" placeholder="0" value={draft[c] ?? ""}
+                onChange={e => setDraft(p => ({ ...p, [c]: e.target.value }))}
+                style={{ ...iSt, width: 110, flexShrink: 0, textAlign: "right", padding: "7px 10px", fontSize: 14 }} />
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, background: C.bg, fontSize: 12, lineHeight: 1.7 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{tr("已分配")}</span><b style={{ color: C.text }}>{fmt(draftTotal)}</b></div>
+          {moInc > 0 && <>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{tr("本月收入")}</span><b style={{ color: C.income }}>{fmt(moInc)}</b></div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{left >= 0 ? tr("剩下可存／投資") : tr("超出收入")}</span><b style={{ color: left >= 0 ? C.teal : C.danger }}>{fmt(Math.abs(left))}</b></div>
+          </>}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <button onClick={() => setEditing(false)} style={{ flex: 1, padding: "10px", borderRadius: 14, background: C.border, border: "none", color: C.textSub, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{tr("取消")}</button>
+          <button onClick={save} style={{ flex: 2, padding: "10px", borderRadius: 14, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{tr("儲存")}</button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── 還沒設定 ── */
+  if (rows.length === 0) {
+    return (
+      <div style={cardSt}>
+        {header}
+        <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>{tr("自己選類別、決定每個月各分多少，這裡會顯示每一類還剩多少可以花。")}</div>
+        <button onClick={startEdit} style={{ width: "100%", padding: "10px", borderRadius: 14, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>＋ {tr("設定分類預算")}</button>
+      </div>
+    );
+  }
+
+  /* ── 顯示每一類進度 ── */
+  const totalPct = totalBudget > 0 ? totalSpent / totalBudget : 0;
+  return (
+    <div style={cardSt}>
+      {header}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+        <span style={{ fontSize: 12, color: C.textSub }}>{tr("已花")} <b style={{ color: C.text, ...maskStyle }}>{fmt(totalSpent)}</b> ／ {tr("預算")} <span style={maskStyle}>{fmt(totalBudget)}</span></span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: totalSpent > totalBudget ? C.danger : C.teal, ...maskStyle }}>
+          {totalSpent > totalBudget ? `${tr("超支")} ${fmt(totalSpent - totalBudget)}` : `${tr("還剩")} ${fmt(totalBudget - totalSpent)}`}
+        </span>
+      </div>
+      <div style={{ height: 6, borderRadius: 3, background: C.border, overflow: "hidden", marginBottom: 12 }}>
+        <div style={{ height: "100%", borderRadius: 3, width: `${Math.min(100, totalPct * 100)}%`, background: totalPct > 1 ? C.danger : totalPct > 0.85 ? C.warn : C.teal, transition: "width .5s" }} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {rows.sort((a, b) => (spentByCat[b[0]] || 0) / b[1] - (spentByCat[a[0]] || 0) / a[1]).map(([c, budget]) => {
+          const spent = spentByCat[c] || 0;
+          const pct = spent / budget;
+          const col = pct > 1 ? C.danger : pct > 0.85 ? C.warn : C.accent;
+          return (
+            <div key={c}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 6, fontSize: 12, marginBottom: 4 }}>
+                <span style={{ fontSize: 14 }}>{ceMap[c] || "📦"}</span>
+                <span style={{ flex: 1, minWidth: 0, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c}</span>
+                <span style={{ color: C.muted, fontSize: 11, flexShrink: 0, ...maskStyle }}>{fmt(spent)} / {fmt(budget)}</span>
+                <span style={{ fontWeight: 700, color: pct > 1 ? C.danger : C.textSub, fontSize: 11, flexShrink: 0, minWidth: 58, textAlign: "right", ...maskStyle }}>
+                  {pct > 1 ? `−${fmt(spent - budget)}` : `${tr("還剩")} ${fmt(budget - spent)}`}
+                </span>
+              </div>
+              <div style={{ height: 5, borderRadius: 3, background: C.border, overflow: "hidden" }}>
+                <div style={{ height: "100%", borderRadius: 3, width: `${Math.min(100, pct * 100)}%`, background: col, transition: "width .5s" }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {unbudgetedSpent > 0 && (
+        <div style={{ marginTop: 10, fontSize: 11, color: C.muted }}>{tr("沒設預算的類別另外花了")} <span style={maskStyle}>{fmt(unbudgetedSpent)}</span></div>
+      )}
+    </div>
+  );
+}

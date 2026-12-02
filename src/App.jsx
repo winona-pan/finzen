@@ -908,6 +908,8 @@ export default function App() {
     });
   }, [queueCloudSync]);
   const { accs, txns, debts, subs, bills, stocks, pools, cats, rates, goals, policies } = d;
+  /* 分類預算：{ 食物: 8000, 交通: 2000 … }，每個月固定套用同一組，總覽頁顯示當月各類別花了多少 */
+  const catBudgets = d.catBudgets || {};
   const expensePools = d.expensePools || [];
   const buckets = d.buckets || [];
   /* ── 判斷一筆交易「花的帳戶」是不是被標成「不算生活費」（例如父母給的錢那個戶頭、臨時借用的帳戶）。
@@ -2976,6 +2978,13 @@ export default function App() {
       topCats ? `支出前5大類別：${topCats}` : "這個月還沒有支出紀錄。",
       `生活費預算：${fmt(guiltFreeGauge.livingBudget)}，目前已花：${fmt(guiltFreeGauge.spentSoFar)}，${guiltFreeGauge.remaining>=0?`還可以花 ${fmt(guiltFreeGauge.remaining)}`:`已經超支 ${fmt(-guiltFreeGauge.remaining)}`}${financialSuggestion.historyMonths>0?`（生活費預算是近${financialSuggestion.historyMonths}個月平均自動算的）`:"（目前用的是設定頁的固定預設值，還沒開始用歷史平均自動學習）"}`,
       `50/30/20 比例：需要 ${budget502030.needPct}%、想要 ${budget502030.wantPct}%、儲蓄 ${budget502030.savePct}%`,
+      (() => {
+        const entries = Object.entries(catBudgets).filter(([, v]) => +v > 0);
+        if (!entries.length) return "分類預算：還沒設定（總覽頁可以設定每個支出類別每月的預算）。";
+        const spent = {};
+        curMoTxns.filter(t => t.type === "expense" && t.cat !== "帳戶調整" && !isGoalSpendTxn(t)).forEach(t => { spent[t.cat] = (spent[t.cat] || 0) + (t.proxyAmt ? t.amt - t.proxyAmt : t.amt); });
+        return `分類預算（每月）：${entries.map(([c, v]) => `${c} 預算 ${fmt(+v)}／本月已花 ${fmt(spent[c] || 0)}`).join("、")}`;
+      })(),
       "",
       "【固定支出】",
       `訂閱＋基本開銷合計每月：${fmt(subsMo+billsMo)}`,
@@ -2996,7 +3005,7 @@ export default function App() {
       recLines ? `別人欠使用者：${recLines}` : "沒有應收帳款。",
       payLines ? `使用者欠別人：${payLines}` : "沒有應付帳款。",
     ].join("\n");
-  }, [goals, isGoalArchived, goalCurrentAmount, fmt, moInc, moExp, guiltFreeGauge, budget502030, curSavingsTarget,
+  }, [goals, isGoalArchived, goalCurrentAmount, fmt, moInc, moExp, guiltFreeGauge, budget502030, catBudgets, curSavingsTarget,
       moTxns, subs, bills, monthlyEquiv, subsMo, billsMo, stSum, debts, netWorth, totAssets, totDebt, totPay, totRec,
       cashBal, stTotMv, stTotCost, allocSettings, yearlyGoalSchedule, goalRecurringAmount, curYm, financialSuggestion, goalDisplayAmount, curMoTxns, rates, portfolioNow]);
 
@@ -3201,7 +3210,7 @@ export default function App() {
     nD, setND, D0, addDebt, settleDebt, setSettleDebt, editDebt, setEditDebt, settleAcc, setSettleAcc, settleCustomAmt, setSettleCustomAmt,
     selTxn, setSelTxn, selSub, setSelSub, selBill, setSelBill, saveTxn, delTxn, addCustomCE, CUR_NAME, updMulti, isGoalSpendTxn,
     sq, setSq, showSq, setShowSq, alertR, alertAmt, passiveMo, grpTxns, rl, prevMo, nextMo, totPools, month,
-    expensePools, totExpensePools, customCE: d.customCE,
+    expensePools, totExpensePools, customCE: d.customCE, catBudgets,
     savingsTargets, setSavingsTarget, applyGoalAllocation, resolveGoalDestinations, removeSavingsTarget, savingsProgress, curYm, nextYm, curSavingsTarget, nextSavingsTarget, curYmGoalTargets, getGoalSavingsTarget, showNextMonthReminder, financialSuggestion, guiltFreeGauge,
     livingStreak, STREAK_MILESTONES, DEFAULT_STREAK_REWARDS, setStreakReward,
     budget502030, createEmergencyFund, pageBack, openPage, portfolioNow, dividendEst, loadingDiv, fetchDividendEstimate, dividendAnnounce, loadingDivAnn, divAnnFetched, fetchDividendAnnounce, portfolioHistory: d.portfolioHistory || [], livingBudgetFor, setLivingBudgetForMonth,
