@@ -5,7 +5,7 @@ export default function AccountPage({
   tab, setTab, C, iSt, Btn, confirm, upd, TODAY,
   firebaseEnabled, cloudUser, authLoading, syncStatus, syncError, listBackups, restoreBackup, dataSizeBytes,
   doCloudLogin, doAppleLogin, doAnonLogin, doCloudLogout, doUpdateNickname, doDeleteCloudData, wipeAllData,
-  hideAmounts, toggleHideAmounts, tr,
+  hideAmounts, toggleHideAmounts, tr, catBudgetOff, toggleCatBudget,
   doEmailRegister, doEmailLogin, doPasswordReset,
   accs, txns, debts, subs, bills, stocks, pools, cats, rates, goals, policies,
   customCE, buckets, expensePools, watchStocks, watchlist, savingsTargets,
@@ -45,6 +45,16 @@ export default function AccountPage({
               <span style={{ fontSize:12, color:hideAmounts?C.teal:C.muted }}>{hideAmounts?"開":"關"}</span>
             </button>
           </div>
+
+          {toggleCatBudget && (
+            <div style={{ marginTop:20, paddingTop:16, borderTop:`1px solid ${C.border}` }}>
+              <div style={{ fontSize:11, fontWeight:700, color:C.textSub, marginBottom:8 }}>總覽顯示</div>
+              <button onClick={toggleCatBudget} style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 12px", borderRadius:10, background:!catBudgetOff?`${C.teal}18`:C.card, border:`1px solid ${!catBudgetOff?C.teal:C.border}`, cursor:"pointer" }}>
+                <span style={{ fontSize:13, fontWeight:700, color:!catBudgetOff?C.teal:C.text, textAlign:"left" }}>📊 分類預算（把生活費分到各類別，顯示在總覽）</span>
+                <span style={{ fontSize:12, color:!catBudgetOff?C.teal:C.muted, flexShrink:0, marginLeft:8 }}>{catBudgetOff?"關":"開"}</span>
+              </button>
+            </div>
+          )}
 
           <div style={{ marginTop:20, paddingTop:16, borderTop:`1px solid ${C.border}` }}>
             <div style={{ fontSize:11, fontWeight:700, color:C.textSub, marginBottom:8 }}>資料管理</div>

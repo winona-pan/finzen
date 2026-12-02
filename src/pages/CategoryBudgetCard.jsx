@@ -20,7 +20,7 @@ const spentAmt = (t) => (t.proxyAmt ? t.amt - t.proxyAmt : t.amt);
 const ymOf = (y, m) => { const d = new Date(y, m - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const monthLabel = (ym) => `${+ym.slice(5)}月`;
 
-export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets: baseBudgets, catBudgetsByMonth, livingBudget = 0, notLivingExcluded, setModal, isGoalSpendTxn, maskStyle }) {
+export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets: baseBudgets, catBudgetsByMonth, livingBudget = 0, notLivingExcluded, setModal, onTurnOff, isGoalSpendTxn, maskStyle }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({});
   const [onlyThisMonth, setOnlyThisMonth] = useState(false);
@@ -119,8 +119,11 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
           </span>
         )}
       </div>
-      {!editing && rows.length > 0 && (
-        <button onClick={startEdit} style={{ background: "none", border: "none", cursor: "pointer", color: C.accentL, fontSize: 12, fontWeight: 700 }}>✏️ {tr("編輯")}</button>
+      {!editing && (
+        <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          {rows.length > 0 && <button onClick={startEdit} style={{ background: "none", border: "none", cursor: "pointer", color: C.accentL, fontSize: 12, fontWeight: 700 }}>✏️ {tr("編輯")}</button>}
+          {onTurnOff && <button onClick={onTurnOff} title={tr("關閉分類預算")} style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 13, padding: "0 4px" }}>✕</button>}
+        </div>
       )}
     </div>
   );
