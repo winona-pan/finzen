@@ -3050,6 +3050,8 @@ export default function App() {
         setAdvisorCooldownUntil(Date.now() + ADVISOR_COOLDOWN_MS);
       } else if (/load failed|failed to fetch|networkerror|network request failed/i.test(raw)) {
         friendly = "連線中斷了，沒收到 AI 的回答（常見原因：網路不穩、切換 Wi-Fi/行動網路、或等待時把 App 切到背景）。已經自動重試過一次，網路穩定後再按一次送出就好。";
+      } else if (/app.?check|401|unauthenticated/i.test(raw)) {
+        friendly = "AI 服務的安全驗證（App Check）沒通過，請求被擋下了。先重新整理頁面再試一次；如果一直出現，可能是瀏覽器擋掉了 reCAPTCHA（例如廣告攔截器），或 Firebase 主控台的 App Check 設定需要檢查。";
       } else if (/404|not found|no longer available/i.test(raw)) {
         friendly = "AI 模型設定可能過期了（Google 常常會更新/淘汰模型名稱），先跟開發者反應一下，需要更新程式裡的模型名稱。";
       } else {

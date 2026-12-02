@@ -12,6 +12,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, GoogleAuthProvider, OAuthProvider, signInAnonymously, signInWithRedirect, signInWithPopup, getRedirectResult, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { initializeFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, runTransaction, onSnapshot } from "firebase/firestore";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 // TODO：把這裡換成你自己 Firebase 專案設定頁複製出來的物件
 const firebaseConfig = {
@@ -43,6 +44,19 @@ if (isConfigured) {
     appleProvider = new OAuthProvider("apple.com");
   } catch (e) {
     console.error("Firebase 初始化失敗", e);
+  }
+  /* App Check：Firebase 會檢查請求是不是真的從 FinZen 網站發出的，防止別人拿這把 apiKey 盜用 AI 額度。
+     主控台對 AI Logic 開了「強制執行」之後，沒帶 App Check 憑證的請求一律 401 被擋，所以一定要在 getAI 之前先啟用。
+     這是 reCAPTCHA v3 的「網站金鑰」（公開的，本來就會出現在網頁裡）；對應的「密鑰」只登記在 Firebase 主控台，不放程式裡。
+     本機開發（npm run dev）時改用 debug token：瀏覽器 console 會印出一串，貼到主控台 App Check →「管理偵錯權杖」即可 */
+  try {
+    if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider("6LcBGz0uAAAAAPdjQLa-Q4m_Q04vKm-X3c0vn_h_"),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (e) {
+    console.error("App Check 初始化失敗", e);
   }
   try {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
