@@ -5,16 +5,33 @@ import { useMemo, useState } from "react";
    顏色用 danger/teal/warn 而不是 income/expense：有些主題是台灣習慣（收入紅、支出綠），用 expense 色表示超支會變成綠色
    ══════════════════════════════════════════════════════
    自己挑支出類別、每類每月分多少錢，總覽頁顯示「這個月每類已花 / 預算」進度條。
-   預算存在 d.catBudgets = { 食物: 8000, 交通: 2000 … }，每個月套用同一組（會跟著雲端同步）。
+   每個月可以設不一樣的預算：存在 d.catBudgetsByMonth = { "2026-12": { 食物: 8000, … } }。
+   沒設定的月份會「往前沿用」最近一個有設定的月份（設一次之後每個月都跟著，改了某個月就從那個月開始用新的，過去的月份不受影響）；
+   往前都找不到的話用 d.catBudgets（第一版留下的「每月共用一組」，當最底層的預設）。
+   編輯時可以勾「只改這個月」：下個月如果還沒自己的設定，會先把原本的預算寫進下個月，這樣下個月起就恢復原樣。
    「已花」的算法跟總覽的支出一樣：扣掉代墊的部分、不算帳戶調整；花目標存款（#目標支出）是事先存好的錢，不算進來。
    編輯時每個類別旁邊會附「近 3 個月平均」當參考，最下面顯示已分配總額 vs 本月收入。 */
 
 const SKIP_CATS = ["往來帳", "帳戶調整"];
 const spentAmt = (t) => (t.proxyAmt ? t.amt - t.proxyAmt : t.amt);
 
-export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets, isGoalSpendTxn, maskStyle }) {
+const ymOf = (y, m) => { const d = new Date(y, m - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const monthLabel = (ym) => `${+ym.slice(5)}月`;
+
+export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets: baseBudgets, catBudgetsByMonth, isGoalSpendTxn, maskStyle }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({});
+  const [onlyThisMonth, setOnlyThisMonth] = useState(false);
+
+  const ym = ymOf(month.y, month.m);
+  const nextYm = ymOf(month.y, month.m + 1);
+  /* 某個月實際用的預算：自己有設定就用自己的，不然往前找最近一個有設定的月份，再不然用最底層預設 */
+  const budgetFor = (target) => {
+    const from = Object.keys(catBudgetsByMonth).filter(k => k <= target).sort().pop();
+    return { budgets: from ? catBudgetsByMonth[from] : baseBudgets, from: from || null };
+  };
+  const { budgets: catBudgets, from: budgetFrom } = budgetFor(ym);
+  const ownSetting = budgetFrom === ym;
 
   const isBudgetExpense = (t) => t.type === "expense" && !SKIP_CATS.includes(t.cat) && !isGoalSpendTxn(t);
 
@@ -51,12 +68,24 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
 
   const startEdit = () => {
     setDraft(Object.fromEntries(Object.entries(catBudgets).filter(([, v]) => +v > 0).map(([c, v]) => [c, String(v)])));
+    setOnlyThisMonth(false);
     setEditing(true);
   };
   const save = () => {
     const clean = {};
     Object.entries(draft).forEach(([c, v]) => { const n = Math.round(+v); if (n > 0) clean[c] = n; });
-    upd("catBudgets", clean);
+    const nextHasOwn = !!catBudgetsByMonth[nextYm];
+    const nextBefore = budgetFor(nextYm).budgets; // 改之前下個月原本會用的預算
+    upd("catBudgetsByMonth", p => {
+      const n = { ...(p || {}), [ym]: clean };
+      if (onlyThisMonth && !nextHasOwn) n[nextYm] = { ...nextBefore };
+      return n;
+    });
+    setEditing(false);
+  };
+  /* 這個月不要自己的設定了，改回沿用前面月份的 */
+  const resetToInherited = () => {
+    upd("catBudgetsByMonth", p => { const n = { ...(p || {}) }; delete n[ym]; return n; });
     setEditing(false);
   };
   const fillFromAvg = () => {
@@ -70,7 +99,12 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
         <span style={{ fontSize: 14 }}>📊</span>
-        <span style={{ fontSize: 11, fontWeight: 700, color: C.textSub }}>{tr("分類預算")}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: C.textSub }}>{monthLabel(ym)} {tr("分類預算")}</span>
+        {rows.length > 0 && !editing && (
+          <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: 8, color: ownSetting ? C.accentL : C.muted, background: ownSetting ? `${C.accent}18` : C.border }}>
+            {ownSetting ? tr("本月設定") : budgetFrom ? `${tr("沿用")} ${monthLabel(budgetFrom)}` : tr("預設")}
+          </span>
+        )}
       </div>
       {!editing && rows.length > 0 && (
         <button onClick={startEdit} style={{ background: "none", border: "none", cursor: "pointer", color: C.accentL, fontSize: 12, fontWeight: 700 }}>✏️ {tr("編輯")}</button>
@@ -111,6 +145,13 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
             <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{left >= 0 ? tr("剩下可存／投資") : tr("超出收入")}</span><b style={{ color: left >= 0 ? C.teal : C.danger }}>{fmt(Math.abs(left))}</b></div>
           </>}
         </div>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 12, color: C.textSub, lineHeight: 1.5, cursor: "pointer" }}>
+          <input type="checkbox" checked={onlyThisMonth} onChange={e => setOnlyThisMonth(e.target.checked)} style={{ marginTop: 3 }} />
+          <span>{tr("只改這個月（下個月恢復原本的預算）")}<br /><span style={{ fontSize: 10, color: C.muted }}>{tr("不勾的話，之後的月份都會沿用這次的設定，直到你再改")}</span></span>
+        </label>
+        {ownSetting && (
+          <button onClick={resetToInherited} style={{ width: "100%", marginTop: 10, padding: "8px", borderRadius: 12, background: "none", border: `1px solid ${C.border}`, color: C.textSub, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>↩️ {tr("這個月改回沿用前面月份的預算")}</button>
+        )}
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
           <button onClick={() => setEditing(false)} style={{ flex: 1, padding: "10px", borderRadius: 14, background: C.border, border: "none", color: C.textSub, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{tr("取消")}</button>
           <button onClick={save} style={{ flex: 2, padding: "10px", borderRadius: 14, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{tr("儲存")}</button>

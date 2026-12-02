@@ -484,7 +484,10 @@ export const EN = {
   // ── 總覽頁 ──
   "筆待認列":"income items to recognize", "筆年繳分攤":"annual payments spread", "非勞務":"Passive income", "設定下月存款":"Plan next month's savings",
   "支出偏高":"High spending", "搜尋…":"Search…", "結餘":"Balance", "點數字看 3 秒":"Tap a number to show it for 3 seconds",
-  "分類預算":"Category budgets", "編輯":"Edit", "設定分類預算":"Set category budgets", "已分配":"Allocated", "本月收入":"Income this month",
+  "分類預算":"Category budgets", "本月設定":"Set for this month", "沿用":"From", "預設":"Default",
+  "只改這個月（下個月恢復原本的預算）":"Only this month (next month goes back to the previous budget)",
+  "不勾的話，之後的月份都會沿用這次的設定，直到你再改":"If unchecked, later months keep using these amounts until you change them",
+  "這個月改回沿用前面月份的預算":"Go back to the previous months' budget for this month", "編輯":"Edit", "設定分類預算":"Set category budgets", "已分配":"Allocated", "本月收入":"Income this month",
   "剩下可存／投資":"Left to save/invest", "超出收入":"Over income", "近3月平均":"3-mo avg", "預算":"Budget", "超支":"Over",
   "空白的類別用近 3 個月平均填入":"Fill empty categories with 3-month average", "沒設預算的類別另外花了":"Spent in categories without a budget",
   "每個類別每月要分多少，填 0 或空白代表不設預算。灰字是近 3 個月平均，可以參考。":"Set a monthly amount per category; leave blank or 0 for no budget. Grey numbers are your 3-month average.",
