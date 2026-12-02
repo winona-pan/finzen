@@ -10,7 +10,9 @@ import { useMemo, useState } from "react";
    往前都找不到的話用 d.catBudgets（第一版留下的「每月共用一組」，當最底層的預設）。
    編輯時可以勾「只改這個月」：下個月如果還沒自己的設定，會先把原本的預算寫進下個月，這樣下個月起就恢復原樣。
    「已花」的算法跟總覽的支出一樣：扣掉代墊的部分、不算帳戶調整；花目標存款（#目標支出）是事先存好的錢，不算進來。
-   編輯時每個類別旁邊會附「近 3 個月平均」當參考，最下面顯示已分配總額 vs 本月收入。 */
+   要分配的總額是「智慧分流」算出來那個月的生活費（livingBudget，跟總覽的生活水位同一個數字），
+   「已花」也跟生活水位一樣排除「不列入生活費」的交易和帳戶，兩邊數字才對得起來。
+   編輯時每個類別旁邊會附「近 3 個月平均」當參考，可以一鍵照過去比例把生活費分到各類別。 */
 
 const SKIP_CATS = ["往來帳", "帳戶調整"];
 const spentAmt = (t) => (t.proxyAmt ? t.amt - t.proxyAmt : t.amt);
@@ -18,7 +20,7 @@ const spentAmt = (t) => (t.proxyAmt ? t.amt - t.proxyAmt : t.amt);
 const ymOf = (y, m) => { const d = new Date(y, m - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const monthLabel = (ym) => `${+ym.slice(5)}月`;
 
-export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets: baseBudgets, catBudgetsByMonth, isGoalSpendTxn, maskStyle }) {
+export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, moTxns, moInc, month, ceMap, catBudgets: baseBudgets, catBudgetsByMonth, livingBudget = 0, notLivingExcluded, setModal, isGoalSpendTxn, maskStyle }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({});
   const [onlyThisMonth, setOnlyThisMonth] = useState(false);
@@ -33,7 +35,7 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
   const { budgets: catBudgets, from: budgetFrom } = budgetFor(ym);
   const ownSetting = budgetFrom === ym;
 
-  const isBudgetExpense = (t) => t.type === "expense" && !SKIP_CATS.includes(t.cat) && !isGoalSpendTxn(t);
+  const isBudgetExpense = (t) => t.type === "expense" && !SKIP_CATS.includes(t.cat) && !isGoalSpendTxn(t) && (!notLivingExcluded || notLivingExcluded(t));
 
   /* 這個月（總覽目前切到的月份）每個類別花了多少 */
   const spentByCat = useMemo(() => {
@@ -88,6 +90,17 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
     upd("catBudgetsByMonth", p => { const n = { ...(p || {}) }; delete n[ym]; return n; });
     setEditing(false);
   };
+  /* 照近 3 個月各類別花費的比例，把這個月的生活費分下去（以百元為單位，尾數補到最大的那一類，總額剛好等於生活費） */
+  const splitLiving = () => {
+    const base = expCats.filter(c => avgByCat[c] > 0);
+    const sum = base.reduce((s, c) => s + avgByCat[c], 0);
+    if (!sum || !(livingBudget > 0)) return;
+    const next = {};
+    base.forEach(c => { next[c] = Math.floor(livingBudget * avgByCat[c] / sum / 100) * 100; });
+    const top = base.reduce((a, c) => (avgByCat[c] > avgByCat[a] ? c : a), base[0]);
+    next[top] += livingBudget - Object.values(next).reduce((s, v) => s + v, 0);
+    setDraft(Object.fromEntries(Object.entries(next).filter(([, v]) => v > 0).map(([c, v]) => [c, String(v)])));
+  };
   const fillFromAvg = () => {
     const next = { ...draft };
     expCats.forEach(c => { if (avgByCat[c] > 0 && !(+next[c] > 0)) next[c] = String(Math.ceil(avgByCat[c] / 100) * 100); });
@@ -115,12 +128,27 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
   /* ── 編輯模式 ── */
   if (editing) {
     const draftTotal = Object.values(draft).reduce((s, v) => s + (+v > 0 ? +v : 0), 0);
-    const left = moInc - draftTotal;
+    const left = livingBudget - draftTotal;
     const hasAvg = expCats.some(c => avgByCat[c] > 0);
+    const hasLiving = livingBudget > 0;
     return (
       <div style={cardSt}>
         {header}
         <div style={{ fontSize: 11, color: C.muted, marginBottom: 10, lineHeight: 1.5 }}>{tr("每個類別每月要分多少，填 0 或空白代表不設預算。灰字是近 3 個月平均，可以參考。")}</div>
+        {hasLiving ? (
+          <div style={{ marginBottom: 10, padding: "10px 12px", borderRadius: 12, background: `${C.teal}14`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 12, color: C.textSub }}>🍜 {tr("可分配的生活費（智慧分流）")}</span>
+            <b style={{ fontSize: 15, color: C.teal }}>{fmt(livingBudget)}</b>
+          </div>
+        ) : (
+          <div style={{ marginBottom: 10, padding: "10px 12px", borderRadius: 12, background: `${C.warn}14`, fontSize: 12, color: C.textSub, lineHeight: 1.5 }}>
+            {tr("這個月還沒有生活費金額，先到智慧分流設定，才知道有多少可以分配。")}
+            {setModal && <button onClick={() => setModal("allocEngine")} style={{ display: "block", marginTop: 6, padding: "6px 10px", borderRadius: 10, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>🧠 {tr("智慧分流")}</button>}
+          </div>
+        )}
+        {hasLiving && hasAvg && (
+          <button onClick={splitLiving} style={{ width: "100%", marginBottom: 8, padding: "8px", borderRadius: 12, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>⚖️ {tr("照過去花費比例自動分配生活費")}</button>
+        )}
         {hasAvg && (
           <button onClick={fillFromAvg} style={{ width: "100%", marginBottom: 10, padding: "8px", borderRadius: 12, background: `${C.accent}18`, border: "none", color: C.accentL, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>✨ {tr("空白的類別用近 3 個月平均填入")}</button>
         )}
@@ -140,9 +168,9 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
         </div>
         <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, background: C.bg, fontSize: 12, lineHeight: 1.7 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{tr("已分配")}</span><b style={{ color: C.text }}>{fmt(draftTotal)}</b></div>
-          {moInc > 0 && <>
-            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{tr("本月收入")}</span><b style={{ color: C.income }}>{fmt(moInc)}</b></div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{left >= 0 ? tr("剩下可存／投資") : tr("超出收入")}</span><b style={{ color: left >= 0 ? C.teal : C.danger }}>{fmt(Math.abs(left))}</b></div>
+          {hasLiving && <>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{tr("生活費")}</span><b style={{ color: C.text }}>{fmt(livingBudget)}</b></div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textSub }}>{left >= 0 ? tr("還沒分配") : tr("超出生活費")}</span><b style={{ color: left === 0 ? C.teal : left > 0 ? C.warn : C.danger }}>{left === 0 ? `✅ ${tr("剛好分完")}` : fmt(Math.abs(left))}</b></div>
           </>}
         </div>
         <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 12, color: C.textSub, lineHeight: 1.5, cursor: "pointer" }}>
@@ -165,7 +193,7 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
     return (
       <div style={cardSt}>
         {header}
-        <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>{tr("自己選類別、決定每個月各分多少，這裡會顯示每一類還剩多少可以花。")}</div>
+        <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>{tr("把智慧分流的生活費分到各個類別，這裡會顯示每一類還剩多少可以花。")}</div>
         <button onClick={startEdit} style={{ width: "100%", padding: "10px", borderRadius: 14, background: C.accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>＋ {tr("設定分類預算")}</button>
       </div>
     );
@@ -182,6 +210,11 @@ export default function CategoryBudgetCard({ C, iSt, fmt, tr, upd, cats, txns, m
           {totalSpent > totalBudget ? `${tr("超支")} ${fmt(totalSpent - totalBudget)}` : `${tr("還剩")} ${fmt(totalBudget - totalSpent)}`}
         </span>
       </div>
+      {livingBudget > 0 && totalBudget !== livingBudget && (
+        <div style={{ fontSize: 10, color: totalBudget > livingBudget ? C.danger : C.muted, marginBottom: 6, ...maskStyle }}>
+          🍜 {tr("生活費")} {fmt(livingBudget)}・{totalBudget > livingBudget ? `${tr("分配超出")} ${fmt(totalBudget - livingBudget)}` : `${tr("還沒分配")} ${fmt(livingBudget - totalBudget)}`}
+        </div>
+      )}
       <div style={{ height: 6, borderRadius: 3, background: C.border, overflow: "hidden", marginBottom: 12 }}>
         <div style={{ height: "100%", borderRadius: 3, width: `${Math.min(100, totalPct * 100)}%`, background: totalPct > 1 ? C.danger : totalPct > 0.85 ? C.warn : C.teal, transition: "width .5s" }} />
       </div>

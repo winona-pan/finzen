@@ -484,7 +484,10 @@ export const EN = {
   // ── 總覽頁 ──
   "筆待認列":"income items to recognize", "筆年繳分攤":"annual payments spread", "非勞務":"Passive income", "設定下月存款":"Plan next month's savings",
   "支出偏高":"High spending", "搜尋…":"Search…", "結餘":"Balance", "點數字看 3 秒":"Tap a number to show it for 3 seconds",
-  "分類預算":"Category budgets", "本月設定":"Set for this month", "沿用":"From", "預設":"Default",
+  "分類預算":"Category budgets", "可分配的生活費（智慧分流）":"Living budget to allocate (Smart Allocation)", "照過去花費比例自動分配生活費":"Split living budget by past spending",
+  "這個月還沒有生活費金額，先到智慧分流設定，才知道有多少可以分配。":"No living budget for this month yet — set it in Smart Allocation first.",
+  "還沒分配":"Unallocated", "超出生活費":"Over living budget", "剛好分完":"Fully allocated", "分配超出":"Over-allocated",
+  "把智慧分流的生活費分到各個類別，這裡會顯示每一類還剩多少可以花。":"Split your Smart Allocation living budget across categories — this card shows what's left in each.", "本月設定":"Set for this month", "沿用":"From", "預設":"Default",
   "只改這個月（下個月恢復原本的預算）":"Only this month (next month goes back to the previous budget)",
   "不勾的話，之後的月份都會沿用這次的設定，直到你再改":"If unchecked, later months keep using these amounts until you change them",
   "這個月改回沿用前面月份的預算":"Go back to the previous months' budget for this month", "編輯":"Edit", "設定分類預算":"Set category budgets", "已分配":"Allocated", "本月收入":"Income this month",

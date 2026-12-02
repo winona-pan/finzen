@@ -2769,6 +2769,26 @@ export default function App() {
     for (let i = monthly.length - 1; i >= 0; i--) { if (monthly[i].under) current++; else break; }
     return { current, longest, months: monthly };
   }, [txns, allocSettings, curYm, notLivingExcluded, livingBudgetFor]);
+  /* ── 某個月「可分配的生活費」（給分類預算用）：這個月跟生活水位一模一樣；
+     其他月份照連續達標的順序找：那個月自訂的 → 套用建議值時的金額 → 手動覆寫 → 自動平均（未來月份用目前的平均） ── */
+  const livingBudgetOfMonth = useCallback((ym) => {
+    if (ym === curYm) return guiltFreeGauge.livingBudget;
+    const own = livingBudgetFor(ym);
+    if (own != null) return Math.round(own);
+    const applied = (allocSettings.appliedLivingByMonth || {})[ym];
+    if (applied > 0) return Math.round(+applied);
+    if (allocSettings.livingBudgetOverride) return Math.round(+allocSettings.livingBudgetOverride);
+    if (ym > curYm) return Math.round(financialSuggestion.avgVariable || allocSettings.defaultLivingCap || 0);
+    const hist = [];
+    for (let k = 1; k <= 3; k++) {
+      const hd = new Date(ym + "-01T00:00:00"); hd.setMonth(hd.getMonth() - k);
+      const hym = `${hd.getFullYear()}-${String(hd.getMonth()+1).padStart(2,"0")}`;
+      const v = txns.filter(t => t.date.startsWith(hym) && t.type==="expense" && t.cat!=="帳戶調整" && notLivingExcluded(t))
+        .reduce((s,t)=>s+(t.proxyAmt?t.amt-t.proxyAmt:t.amt),0);
+      if (v > 0) hist.push(v);
+    }
+    return hist.length ? Math.round(hist.reduce((s,v)=>s+v,0)/hist.length) : Math.round(allocSettings.defaultLivingCap || 0);
+  }, [curYm, guiltFreeGauge, livingBudgetFor, allocSettings, financialSuggestion, txns, notLivingExcluded]);
   const STREAK_MILESTONES = [3, 6, 12, 24];
   const DEFAULT_STREAK_REWARDS = {
     3: "犒賞自己一杯喜歡的飲料或一場電影 🎬",
@@ -3212,7 +3232,7 @@ export default function App() {
     nD, setND, D0, addDebt, settleDebt, setSettleDebt, editDebt, setEditDebt, settleAcc, setSettleAcc, settleCustomAmt, setSettleCustomAmt,
     selTxn, setSelTxn, selSub, setSelSub, selBill, setSelBill, saveTxn, delTxn, addCustomCE, CUR_NAME, updMulti, isGoalSpendTxn,
     sq, setSq, showSq, setShowSq, alertR, alertAmt, passiveMo, grpTxns, rl, prevMo, nextMo, totPools, month,
-    expensePools, totExpensePools, customCE: d.customCE, catBudgets, catBudgetsByMonth,
+    expensePools, totExpensePools, customCE: d.customCE, catBudgets, catBudgetsByMonth, livingBudgetOfMonth, notLivingExcluded,
     savingsTargets, setSavingsTarget, applyGoalAllocation, resolveGoalDestinations, removeSavingsTarget, savingsProgress, curYm, nextYm, curSavingsTarget, nextSavingsTarget, curYmGoalTargets, getGoalSavingsTarget, showNextMonthReminder, financialSuggestion, guiltFreeGauge,
     livingStreak, STREAK_MILESTONES, DEFAULT_STREAK_REWARDS, setStreakReward,
     budget502030, createEmergencyFund, pageBack, openPage, portfolioNow, dividendEst, loadingDiv, fetchDividendEstimate, dividendAnnounce, loadingDivAnn, divAnnFetched, fetchDividendAnnounce, portfolioHistory: d.portfolioHistory || [], livingBudgetFor, setLivingBudgetForMonth,
