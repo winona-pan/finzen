@@ -194,6 +194,7 @@ function loadData() {
 }
 /* 花目標存下來的錢（旅費、買相機…）：舊資料用 #願望兌現 標記，新的會帶 goalId（並標 #目標支出）。
    這些是事先存好的錢，不算進生活費平均、安全水位、50/30/20 等日常開銷統計 */
+const isStockPnlTxn = (t) => t.tags === "#股票" && /賣出損益$/.test(t.desc || "");
 const isGoalSpendTxn = (t) => !!t.goalId || t.tags === "#願望兌現" || t.tags === "#目標支出";
 function saveData(d) { try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch {} }
 /* 雲端同步用：有還沒成功上傳的修改時記下帳號 uid；以及這台裝置最後一次跟雲端對齊時，雲端那份的時間戳 */
@@ -931,7 +932,8 @@ export default function App() {
   }, [accs, buckets]);
   /* ── 疊加在既有「生活費」相關篩選條件後面用：排除手動標記「不列入生活費」的交易、以及來自「不算生活費」帳戶的花費，
      不動原本每個地方各自的邏輯（例如有些地方本來就排除願望兌現、有些沒有），單純多加這一層排除 ── */
-  const notLivingExcluded = useCallback((t) => t.tags !== "#不列入生活費" && !isGoalSpendTxn(t) && !isLivingExcludedAcc(t.acc), [isLivingExcludedAcc]);
+  /* 股票賣出虧損（賣股時自動產生的「XXXX 賣出損益」支出）是投資的錢，不是生活開銷，一律不算進生活費 */
+  const notLivingExcluded = useCallback((t) => t.tags !== "#不列入生活費" && !isGoalSpendTxn(t) && !isStockPnlTxn(t) && !isLivingExcludedAcc(t.acc), [isLivingExcludedAcc]);
   const addBucket = useCallback((accId, name, emoji, allocated) => {
     upd("buckets", p => {
       const siblings = (p||[]).filter(b => b.accId === accId);
@@ -3017,7 +3019,7 @@ export default function App() {
         const entries = Object.entries(from ? catBudgetsByMonth[from] : catBudgets).filter(([, v]) => +v > 0);
         if (!entries.length) return "分類預算：還沒設定（總覽頁可以設定每個支出類別每月的預算）。";
         const spent = {};
-        curMoTxns.filter(t => t.type === "expense" && t.cat !== "帳戶調整" && !isGoalSpendTxn(t)).forEach(t => { spent[t.cat] = (spent[t.cat] || 0) + (t.proxyAmt ? t.amt - t.proxyAmt : t.amt); });
+        curMoTxns.filter(t => t.type === "expense" && t.cat !== "帳戶調整" && !isGoalSpendTxn(t) && notLivingExcluded(t)).forEach(t => { spent[t.cat] = (spent[t.cat] || 0) + (t.proxyAmt ? t.amt - t.proxyAmt : t.amt); });
         return `分類預算（每月）：${entries.map(([c, v]) => `${c} 預算 ${fmt(+v)}／本月已花 ${fmt(spent[c] || 0)}`).join("、")}`;
       })(),
       "",
