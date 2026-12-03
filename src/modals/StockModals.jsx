@@ -190,7 +190,24 @@ export default function StockModals({
               if (p.price && +p.price > 0) return { ...p, totalProceeds:v, shares:String(Math.round(+v/+p.price)) };
               return { ...p, totalProceeds:v };
             })} />
-            <Inp label={tr("手續費（選填）")} type="number" placeholder="0" value={sellF.fee||""} onChange={e => setSellF(p => ({ ...p, fee:e.target.value }))} />
+            <Inp label={st.market === "US" ? tr("手續費（選填）") : tr("手續費＋證交稅（選填）")} type="number" placeholder="0" value={sellF.fee||""} onChange={e => setSellF(p => ({ ...p, fee:e.target.value }))} />
+            {st.market !== "US" && (() => {
+              /* 台股賣出費用試算（券商沒打折的牌告價）：
+                 手續費 = 成交金額 × 0.1425%，無條件捨去；最低 20 元，零股（不到 1000 股）大多數券商最低 1 元
+                 證交稅 = 成交金額 × 0.3%（ETF 代號 00 開頭是 0.1%），無條件捨去
+                 有電子下單折扣的話實際手續費會比較少，以券商成交單為準 */
+              const gross = +sellF.totalProceeds || 0, sh = +sellF.shares || 0;
+              if (!(gross > 0)) return null;
+              const isEtf = /^00/.test(st.ticker || "");
+              const commission = Math.max(sh >= 1000 ? 20 : 1, Math.floor(gross * 0.001425));
+              const tax = Math.floor(gross * (isEtf ? 0.001 : 0.003));
+              const sum = commission + tax;
+              return <div style={{ marginTop:-4, marginBottom:10, padding:"8px 10px", borderRadius:10, background:C.card, fontSize:11, color:C.textSub, lineHeight:1.6 }}>
+                🧾 {tr("台股試算")}：{tr("手續費")} {fmt(commission)}（0.1425%）＋ {tr("證交稅")} {fmt(tax)}（{isEtf ? "ETF 0.1%" : "0.3%"}）＝ <b style={{ color:C.text }}>{fmt(sum)}</b>
+                {String(sum) !== String(sellF.fee || "") && <button onClick={() => setSellF(p => ({ ...p, fee:String(sum) }))} style={{ marginLeft:6, padding:"2px 8px", borderRadius:8, fontSize:11, fontWeight:700, background:`${C.accent}20`, color:C.accentL, border:"none", cursor:"pointer" }}>{tr("填入")}</button>}
+                <div style={{ fontSize:10, color:C.muted }}>{tr("券商有手續費折扣的話實際會比較少，以成交單為準")}</div>
+              </div>;
+            })()}
             {st.market === "US" && <>
               <Inp label={tr("賣出匯率（1 美元 = ? 台幣）")} type="number" placeholder={usdNow.toFixed(2)} value={sellF.fxRate || ""} onChange={e => setSellF(p => ({ ...p, fxRate:e.target.value }))} />
               <div style={{ fontSize:10, color:C.muted, marginTop:-4, marginBottom:8 }}>{tr("沒填就用今天的匯率")} {usdNow.toFixed(2)}</div>
@@ -494,7 +511,7 @@ export default function StockModals({
                         </div>
                         <div style={{ textAlign:"right", flexShrink:0 }}>
                           <div style={{ fontWeight:900, fontSize:13, color:C.text }}>{fmt(Math.round(t.type==="buy" ? (t.totalCost||(t.shares*t.price+(t.fee||0))) : (t.shares*t.price-(t.fee||0))), stCur)}</div>
-                          {t.type==="sell" && t.pnl != null && <div style={{ fontSize:11, color:pnlColor(t.pnl,C) }}>{t.pnl>=0?"+":""}{fmt(Math.round(t.pnl), t.pnlCur || stCur)}</div>}
+                          {t.type==="sell" && t.pnl != null && <div style={{ fontSize:11, color:pnlColor(t.pnl,C) }}>{t.pnl>=0?"+":"−"}{fmt(Math.abs(Math.round(t.pnl)), t.pnlCur || stCur)}</div>}
                         </div>
                         <span style={{ color:C.muted, fontSize:12 }}>✏️</span>
                       </div>

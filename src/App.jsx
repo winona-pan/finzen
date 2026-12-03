@@ -1526,6 +1526,16 @@ export default function App() {
   }, [buyF, upd, updMulti, accs, rates]);
 
   /* ── 股票賣出 ── */
+  /* 舊資料修正：之前賣出選「虧損」時，交易紀錄裡的 pnl 存成正數（少了負號），「已出清」就把虧損顯示成 +。
+     對應的總覽損益記錄是支出的，就把那筆賣出的 pnl 改成負數；修過一次之後條件不成立，不會重複改 */
+  useEffect(() => {
+    const lossTxnIds = new Set(txns.filter(t => t.type === "expense" && t.tags === "#股票" && /賣出損益$/.test(t.desc || "")).map(t => String(t.id)));
+    if (!lossTxnIds.size) return;
+    const wrong = (t) => t.type === "sell" && t.pnl > 0 && t.linkedPnlTxnId != null && lossTxnIds.has(String(t.linkedPnlTxnId));
+    if (!stocks.some(s => (s.trades || []).some(wrong))) return;
+    upd("stocks", p => p.map(s => (s.trades || []).some(wrong) ? { ...s, trades: s.trades.map(t => wrong(t) ? { ...t, pnl: -t.pnl } : t) } : s));
+  }, [stocks, txns, upd]);
+
   const doSell = useCallback(() => {
     if (!sellF.stockId || !sellF.shares) return;
     const shares = +sellF.shares, proceeds = +sellF.totalProceeds || 0, fee = +sellF.fee || 0;
@@ -1547,7 +1557,7 @@ export default function App() {
     const isUS = st?.market === "US";
     const fx = isUS ? (+sellF.fxRate > 0 ? +sellF.fxRate : (rates.USD || 1)) : 1;
     const accAmt = stockAmtInAcc(proceeds - fee, isUS ? "USD" : "TWD", fx, accs.find(a => a.name === sellF.returnAcc), rates);
-    upd("stocks", p => p.map(s => s.id === sellF.stockId ? { ...s, trades:[...(s.trades||[]), { id:"t"+Date.now(), type:"sell", shares, price: sellPrice, fee, ...(isUS ? { fxRate:fx, pnlCur:"TWD" } : {}), accAmt, date:TODAY, emotion:sellF.emotion||"", pnl:+sellF.pnl||0, entryPrice, stopLoss, rValue, brokeDiscipline, linkedTxnId, linkedAcc: sellF.returnAcc||null, linkedPnlTxnId }] } : s));
+    upd("stocks", p => p.map(s => s.id === sellF.stockId ? { ...s, trades:[...(s.trades||[]), { id:"t"+Date.now(), type:"sell", shares, price: sellPrice, fee, ...(isUS ? { fxRate:fx, pnlCur:"TWD" } : {}), accAmt, date:TODAY, emotion:sellF.emotion||"", pnl:(sellF.pnlType === "expense" ? -1 : 1) * (+sellF.pnl||0), entryPrice, stopLoss, rValue, brokeDiscipline, linkedTxnId, linkedAcc: sellF.returnAcc||null, linkedPnlTxnId }] } : s));
     if (sellF.returnAcc && proceeds) {
       updMulti({
         accs: p => p.map(a => a.name === sellF.returnAcc ? { ...a, bal:a.bal + accAmt } : a),

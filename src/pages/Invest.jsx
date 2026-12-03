@@ -336,7 +336,7 @@ export default function InvestPage({
                                 </div>
                                 <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>{tr("已出清")}，{sells.length} {tr("次賣出")}</div>
                               </div>
-                              {sells.length > 0 && <div style={{ fontWeight:900, fontSize:13, color:pnlColor(realized, C) }}>{realized>=0?"+":""}{fmt(Math.round(realized))}</div>}
+                              {sells.length > 0 && <div style={{ fontWeight:900, fontSize:13, color:pnlColor(realized, C) }}>{realized>=0?"+":"−"}{fmt(Math.abs(Math.round(realized)))}</div>}
                             </div>
                           );
                         })}
@@ -412,7 +412,7 @@ export default function InvestPage({
                             </div>
                             <div style={{ textAlign:"right", flexShrink:0 }}>
                               <div style={{ fontWeight:900, fontSize:12, color:C.text }}>{fmt(Math.round(t.type==="buy" ? (t.totalCost||(t.shares*t.price+(t.fee||0))) : (t.shares*t.price-(t.fee||0))), t.market === "US" ? "USD" : "TWD")}</div>
-                              {t.type === "sell" && t.pnl != null && <div style={{ fontSize:10, fontWeight:700, color:pnlColor(t.pnl, C) }}>{t.pnl>=0?"+":""}{fmt(Math.round(t.pnl), t.pnlCur || (t.market === "US" ? "USD" : "TWD"))}</div>}
+                              {t.type === "sell" && t.pnl != null && <div style={{ fontSize:10, fontWeight:700, color:pnlColor(t.pnl, C) }}>{t.pnl>=0?"+":"−"}{fmt(Math.abs(Math.round(t.pnl)), t.pnlCur || (t.market === "US" ? "USD" : "TWD"))}</div>}
                             </div>
                           </div>
                         ))}
