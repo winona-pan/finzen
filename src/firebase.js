@@ -207,7 +207,7 @@ export async function updateCloudProfile({ displayName, photoURL }) {
 
 /* ── AI 理財顧問：history 是 [{role:"user"|"model", text}]，systemContext 是這次對話要附帶的財務資料摘要。
    grounded=true 會用有連上 Google 搜尋的模型（適合問新聞、股價漲跌這種即時性問題），回傳會多附上參考來源網址。 ── */
-export async function askAdvisor(history, systemContext, grounded) {
+export async function askAdvisor(history, systemContext, grounded, attachments) {
   const model = grounded ? aiModelGrounded : aiModel;
   if (!model) throw new Error(grounded ? "查新聞功能還沒設定好" : "AI 顧問還沒設定好，先去 Firebase 主控台開通 AI Logic");
   const chatHistory = [
@@ -216,19 +216,23 @@ export async function askAdvisor(history, systemContext, grounded) {
   ];
   /* Gemini 規定 user/model 一定要輪流出現：之前某一題問失敗（例如撞到額度）時，那句 user 留在紀錄裡卻沒有 model 回覆，
      下一題就會變成 user 接 user 而整個被拒絕。這裡把沒被回答的問題略過，只送一問一答成對的歷史 */
+  /* 之前附過的圖片不重送（省額度、也沒存完整圖），只在文字後面註記有附圖，讓 AI 知道前面講的是什麼 */
+  const textOf = (m) => m.text + (m.images?.length ? `\n（這則訊息附了 ${m.images.length} 張圖片）` : "");
   for (const m of history.slice(0, -1)) {
     const last = chatHistory[chatHistory.length - 1];
     if (m.role === last.role) {
-      if (m.role === "user") last.parts = [{ text: m.text }];
+      if (m.role === "user") last.parts = [{ text: textOf(m) }];
       else last.parts = [{ text: last.parts[0].text + "\n\n" + m.text }];
     } else {
-      chatHistory.push({ role: m.role, parts: [{ text: m.text }] });
+      chatHistory.push({ role: m.role, parts: [{ text: textOf(m) }] });
     }
   }
   if (chatHistory[chatHistory.length - 1].role === "user") chatHistory.pop();
   const chat = model.startChat({ history: chatHistory });
   const lastMsg = history[history.length - 1];
-  const result = await chat.sendMessage(lastMsg.text);
+  /* 這次附的圖片（attachments：[{ mimeType, data(base64) }]）跟文字一起送，Gemini 可以直接看圖 */
+  const parts = [{ text: lastMsg.text || "請看這張圖片" }, ...(attachments || []).map(a => ({ inlineData: { mimeType: a.mimeType, data: a.data } }))];
+  const result = await chat.sendMessage(parts);
   const text = result.response.text();
   // 有連網搜尋時，把參考來源的網址一起附上，讓使用者可以自己點進去看
   const chunks = result.response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];

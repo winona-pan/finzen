@@ -484,7 +484,8 @@ export const EN = {
   // ── 總覽頁 ──
   "筆待認列":"income items to recognize", "筆年繳分攤":"annual payments spread", "非勞務":"Passive income", "設定下月存款":"Plan next month's savings",
   "支出偏高":"High spending", "搜尋…":"Search…", "結餘":"Balance", "點數字看 3 秒":"Tap a number to show it for 3 seconds",
-  "分類預算":"Category budgets", "手續費＋證交稅（選填）":"Fee + transaction tax (optional)", "台股試算":"TW estimate", "證交稅":"Transaction tax", "填入":"Fill in",
+  "分類預算":"Category budgets", "一次最多附 4 張圖片":"Up to 4 images per message", "附圖片":"Attach image", "請看這張圖片":"Please take a look at this image",
+  "有一張圖片讀不到，換成 JPG 或 PNG 截圖試試":"Couldn't read an image — try a JPG or PNG screenshot", "手續費＋證交稅（選填）":"Fee + transaction tax (optional)", "台股試算":"TW estimate", "證交稅":"Transaction tax", "填入":"Fill in",
   "券商有手續費折扣的話實際會比較少，以成交單為準":"Your broker's discount may make it lower — check your trade confirmation", "關閉分類預算":"Turn off category budgets", "總覽顯示":"Overview",
   "📊 分類預算（把生活費分到各類別，顯示在總覽）":"📊 Category budgets (split your living budget by category on Overview)",
   "要先關掉分類預算嗎？已經設定的金額都會保留，之後到「帳戶」頁的「總覽顯示」就能再打開。":"Turn off category budgets for now? Your amounts are kept — turn it back on under Account → Overview.", "可分配的生活費（智慧分流）":"Living budget to allocate (Smart Allocation)", "照過去花費比例自動分配生活費":"Split living budget by past spending",

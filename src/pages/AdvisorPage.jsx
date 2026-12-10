@@ -230,6 +230,45 @@ function SavedAnswers({ C, tr, advisorSaved, removeAdvisorSaved, confirm }) {
   );
 }
 
+/* ── 附圖：照片先縮到長邊 1600px 的 JPEG 再送（手機原圖動輒好幾 MB，送不出去也很耗額度），
+   另外做一張 200px 小縮圖存在對話紀錄裡給畫面顯示 ── */
+const MAX_IMAGES = 4;
+async function prepareImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("讀不到這張圖片")); i.src = url; });
+    const draw = (maxSide, quality) => {
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); // 透明背景的 PNG（截圖）轉 JPEG 不要變黑底
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", quality);
+    };
+    const full = draw(1600, 0.85);
+    return { mimeType: "image/jpeg", data: full.split(",")[1], thumb: draw(200, 0.7) };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ── 貼上表格：從 Google 試算表、Excel、網頁複製的表格，剪貼簿裡有 HTML <table>，
+   轉成 Markdown 表格放進輸入框，欄位才不會黏在一起，AI 也讀得懂哪個數字是哪一欄 ── */
+function htmlTableToMarkdown(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const tables = [...doc.querySelectorAll("table")];
+  if (!tables.length) return null;
+  return tables.map(table => {
+    const rows = [...table.querySelectorAll("tr")]
+      .map(tr => [...tr.querySelectorAll("th,td")].map(td => td.textContent.replace(/\s+/g, " ").trim().replace(/\|/g, "／")))
+      .filter(r => r.some(c => c));
+    if (!rows.length) return "";
+    const width = Math.max(...rows.map(r => r.length));
+    const line = (r) => `| ${Array.from({ length: width }, (_, i) => r[i] || "").join(" | ")} |`;
+    return [line(rows[0]), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n");
+  }).filter(Boolean).join("\n\n");
+}
+
 /* ── AI 理財顧問：獨立一頁，跟目標、訂閱一樣是底部導覽切換的頁面，不是彈窗；
    用 Firebase AI Logic（Gemini）回答問題，會自動帶入目前的財務快照當背景資料；
    「查新聞」開關打開時，會改用有連上 Google 搜尋的模型，適合問股價漲跌、財經新聞這種即時性問題 ── */
@@ -244,6 +283,41 @@ export default function AdvisorPage({
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
+  const fileRef = useRef(null);
+  const [attachments, setAttachments] = useState([]); // 這次要送的圖片
+  const [attachErr, setAttachErr] = useState("");
+
+  const addImages = async (files) => {
+    const imgs = [...files].filter(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name || ""));
+    if (!imgs.length) return;
+    setAttachErr("");
+    const room = MAX_IMAGES - attachments.length;
+    if (room <= 0) { setAttachErr(tr("一次最多附 4 張圖片")); return; }
+    const out = [];
+    for (const f of imgs.slice(0, room)) {
+      try { out.push(await prepareImage(f)); } catch { setAttachErr(tr("有一張圖片讀不到，換成 JPG 或 PNG 截圖試試")); }
+    }
+    if (imgs.length > room) setAttachErr(tr("一次最多附 4 張圖片"));
+    setAttachments(a => [...a, ...out].slice(0, MAX_IMAGES));
+  };
+
+  /* 貼上：剪貼簿裡有圖片就當附件；有表格就轉成 Markdown 表格插在游標位置；其他照常貼上 */
+  const onPaste = (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const files = [...(cd.files || [])].filter(f => f.type.startsWith("image/"));
+    if (files.length) { e.preventDefault(); addImages(files); return; }
+    const html = cd.getData("text/html");
+    if (html && /<table/i.test(html)) {
+      const md = htmlTableToMarkdown(html);
+      if (md) {
+        e.preventDefault();
+        const el = e.currentTarget, st = el.selectionStart ?? draft.length, en = el.selectionEnd ?? draft.length;
+        const before = draft.slice(0, st), after = draft.slice(en);
+        setDraft(`${before}${before && !before.endsWith("\n") ? "\n" : ""}${md}\n${after}`);
+      }
+    }
+  };
 
   /* 免費額度有「每分鐘限制」，緊接著上一句馬上問下一句容易撞到；這裡每秒更新一次倒數秒數，
      時間到之前把送出鎖住，畫面上直接顯示還要等幾秒，不用讓你自己猜 */
@@ -273,9 +347,11 @@ export default function AdvisorPage({
 
   const submit = () => {
     const text = draft.trim();
-    if (!text || advisorLoading || cooldownLeft > 0) return;
+    if ((!text && !attachments.length) || advisorLoading || cooldownLeft > 0) return;
     setDraft("");
-    sendAdvisorMessage(text, grounded);
+    const atts = attachments;
+    setAttachments([]); setAttachErr("");
+    sendAdvisorMessage(text || tr("請看這張圖片"), grounded, atts);
   };
 
   return (
@@ -334,6 +410,11 @@ export default function AdvisorPage({
                   <div style={{ padding:"10px 14px", borderRadius:14, fontSize:13, lineHeight:1.6, whiteSpace: m.role==="user" ? "pre-wrap" : "normal",
                     background:m.role==="user"?C.accent:C.card, color:m.role==="user"?"#fff":C.text,
                     border:m.role==="user"?"none":`1px solid ${C.border}` }}>
+                    {m.images?.length > 0 && (
+                      <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginBottom:m.text ? 6 : 0 }}>
+                        {m.images.map((src, k) => <img key={k} src={src} alt="" style={{ width:72, height:72, objectFit:"cover", borderRadius:8, background:"#fff" }} />)}
+                      </div>
+                    )}
                     {m.role==="user" ? m.text : <SimpleMarkdown text={m.text} C={C} />}
                   </div>
                   {m.sources && m.sources.length > 0 && (
@@ -374,12 +455,26 @@ export default function AdvisorPage({
               🔍 {tr("查新聞")}{grounded?`：${tr("開（問股價/新聞用這個）")}`:`：${tr("關")}`}
             </button>
           )}
+          {attachments.length > 0 && (
+            <div style={{ display:"flex", gap:6, marginBottom:8, flexWrap:"wrap" }}>
+              {attachments.map((a, k) => (
+                <div key={k} style={{ position:"relative" }}>
+                  <img src={a.thumb} alt="" style={{ width:56, height:56, objectFit:"cover", borderRadius:10, border:`1px solid ${C.border}`, background:"#fff" }} />
+                  <button onClick={() => setAttachments(x => x.filter((_, j) => j !== k))} style={{ position:"absolute", top:-6, right:-6, width:20, height:20, borderRadius:"50%", border:"none", background:C.text, color:C.bg, fontSize:11, lineHeight:"20px", padding:0, cursor:"pointer" }}>✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          {attachErr && <div style={{ fontSize:11, color:C.warn, marginBottom:6 }}>{attachErr}</div>}
+          <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:"none" }} onChange={e => { addImages(e.target.files || []); e.target.value = ""; }} />
           <div style={{ display:"flex", gap:8, alignItems:"flex-end" }}>
-            <textarea ref={textareaRef} value={draft} onChange={e => setDraft(e.target.value)}
+            <button onClick={() => fileRef.current?.click()} disabled={advisorLoading || attachments.length >= MAX_IMAGES} title={tr("附圖片")}
+              style={{ width:40, height:40, flexShrink:0, borderRadius:12, background:C.card, border:`1px solid ${C.border}`, fontSize:18, cursor:"pointer", opacity:attachments.length >= MAX_IMAGES ? 0.4 : 1 }}>📷</button>
+            <textarea ref={textareaRef} value={draft} onChange={e => setDraft(e.target.value)} onPaste={onPaste}
               onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
               placeholder={grounded ? tr("問股價、新聞相關的問題…") : tr("問點什麼…")} disabled={advisorLoading || cooldownLeft > 0} rows={1}
               style={{ ...iSt, flex:1, resize:"none", minHeight:40, maxHeight:120, overflowY:"auto", lineHeight:1.5, fontFamily:"inherit" }} />
-            <Btn onClick={submit} disabled={advisorLoading || !draft.trim() || cooldownLeft > 0}>{cooldownLeft > 0 ? `${cooldownLeft}s` : tr("送出")}</Btn>
+            <Btn onClick={submit} disabled={advisorLoading || (!draft.trim() && !attachments.length) || cooldownLeft > 0}>{cooldownLeft > 0 ? `${cooldownLeft}s` : tr("送出")}</Btn>
           </div>
           {cooldownLeft > 0 && <div style={{ fontSize:11, color:C.muted, marginTop:6, textAlign:"center" }}>⏳ {tr("免費額度每分鐘有限制，緊接著上一句馬上問容易失敗，還要等")} {cooldownLeft} {tr("秒才能再問")}</div>}
         </div>

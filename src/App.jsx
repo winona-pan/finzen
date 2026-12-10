@@ -3064,8 +3064,10 @@ export default function App() {
      不用再靠使用者自己猜要等多久 */
   const [advisorCooldownUntil, setAdvisorCooldownUntil] = useState(0);
   const ADVISOR_COOLDOWN_MS = 45000;
-  const sendAdvisorMessage = useCallback(async (text, grounded) => {
-    const userMsg = { role:"user", text };
+  /* attachments：這次附的圖片 [{ mimeType, data(base64), thumb(小縮圖 dataURL) }]。
+     對話紀錄存在 localStorage，只留小縮圖給畫面顯示，完整圖片只在這一次送出時用，不然幾張照片就塞爆儲存空間 */
+  const sendAdvisorMessage = useCallback(async (text, grounded, attachments = []) => {
+    const userMsg = { role:"user", text, ...(attachments.length ? { images: attachments.map(a => a.thumb) } : {}) };
     const nextHistory = [...advisorHistory, userMsg];
     setAdvisorHistory(nextHistory);
     setAdvisorLoading(true);
@@ -3083,8 +3085,8 @@ export default function App() {
          通常是網路切換、App 切到背景、或回答太長等太久。這種自動重試一次，多半第二次就成功 */
       const isNetErr = e => /load failed|failed to fetch|networkerror|network request failed/i.test(e?.message || "");
       let res;
-      try { res = await askAdvisor(nextHistory, ctx, grounded); }
-      catch (e) { if (!isNetErr(e)) throw e; res = await askAdvisor(nextHistory, ctx, grounded); }
+      try { res = await askAdvisor(nextHistory, ctx, grounded, attachments); }
+      catch (e) { if (!isNetErr(e)) throw e; res = await askAdvisor(nextHistory, ctx, grounded, attachments); }
       const { text: reply, sources } = res;
       setAdvisorHistory(h => [...h, { role:"model", text:reply, sources }]);
       setAdvisorCooldownUntil(Date.now() + ADVISOR_COOLDOWN_MS);
