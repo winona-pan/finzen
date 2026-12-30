@@ -1,218 +1,218 @@
 {
   "_meta": {
-    "last_updated": "2026-12-29 21:59:28",
+    "last_updated": "2026-12-30 21:11:58",
     "tw_count": 5,
     "us_count": 2,
-    "institutional_date": "20261229"
+    "institutional_date": "20261230"
   },
   "0050": {
-    "price": 90.8,
-    "high": 91.19999694824219,
-    "low": 89.44999694824219,
-    "vol": 81875937,
-    "chgPct": 2.19,
+    "price": 91.5,
+    "high": 91.69999694824219,
+    "low": 89.80000305175781,
+    "vol": 77535515,
+    "chgPct": 0.77,
     "name": "YUANTA SECURITIES INV TRUST CO ",
     "market": "TW",
     "institutional": {
-      "foreign": 34848,
-      "trust": 6119,
-      "dealer": 5922
+      "foreign": 12321,
+      "trust": 5285,
+      "dealer": 4944
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "0050.TW": {
-    "price": 90.8,
-    "high": 91.19999694824219,
-    "low": 89.44999694824219,
-    "vol": 81875937,
-    "chgPct": 2.19,
+    "price": 91.5,
+    "high": 91.69999694824219,
+    "low": 89.80000305175781,
+    "vol": 77535515,
+    "chgPct": 0.77,
     "name": "YUANTA SECURITIES INV TRUST CO ",
     "market": "TW",
     "institutional": {
-      "foreign": 34848,
-      "trust": 6119,
-      "dealer": 5922
+      "foreign": 12321,
+      "trust": 5285,
+      "dealer": 4944
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "2330": {
-    "price": 2140.0,
-    "high": 2155.0,
-    "low": 2125.0,
-    "vol": 16697240,
-    "chgPct": 0.94,
+    "price": 2175.0,
+    "high": 2180.0,
+    "low": 2130.0,
+    "vol": 15618044,
+    "chgPct": 1.64,
     "name": "TAIWAN SEMICONDUCTOR MANUFACTUR",
     "market": "TW",
     "institutional": {
-      "foreign": 953,
-      "trust": 688,
-      "dealer": 674
+      "foreign": 1219,
+      "trust": 1196,
+      "dealer": 1094
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "2330.TW": {
-    "price": 2140.0,
-    "high": 2155.0,
-    "low": 2125.0,
-    "vol": 16697240,
-    "chgPct": 0.94,
+    "price": 2175.0,
+    "high": 2180.0,
+    "low": 2130.0,
+    "vol": 15618044,
+    "chgPct": 1.64,
     "name": "TAIWAN SEMICONDUCTOR MANUFACTUR",
     "market": "TW",
     "institutional": {
-      "foreign": 953,
-      "trust": 688,
-      "dealer": 674
+      "foreign": 1219,
+      "trust": 1196,
+      "dealer": 1094
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "009816": {
-    "price": 13.3,
-    "high": 13.359999656677246,
-    "low": 13.069999694824219,
-    "vol": 79342302,
-    "chgPct": 2.62,
+    "price": 13.38,
+    "high": 13.399999618530273,
+    "low": 13.15999984741211,
+    "vol": 92831081,
+    "chgPct": 0.6,
     "name": "KGI SECURITIES INVT TST CO LTD ",
     "market": "TW",
     "institutional": {
-      "foreign": 27225,
-      "trust": 0,
-      "dealer": 0
+      "foreign": -21626,
+      "trust": 600,
+      "dealer": 119
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "009816.TW": {
-    "price": 13.3,
-    "high": 13.359999656677246,
-    "low": 13.069999694824219,
-    "vol": 79342302,
-    "chgPct": 2.62,
+    "price": 13.38,
+    "high": 13.399999618530273,
+    "low": 13.15999984741211,
+    "vol": 92831081,
+    "chgPct": 0.6,
     "name": "KGI SECURITIES INVT TST CO LTD ",
     "market": "TW",
     "institutional": {
-      "foreign": 27225,
-      "trust": 0,
-      "dealer": 0
+      "foreign": -21626,
+      "trust": 600,
+      "dealer": 119
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "VOO": {
-    "price": 679.22,
-    "high": 679.5700073242188,
-    "low": 675.5999755859375,
-    "vol": 6258600,
-    "chgPct": -0.21,
+    "price": 676.87,
+    "high": 679.1400146484375,
+    "low": 675.3499755859375,
+    "vol": 6285400,
+    "chgPct": -0.35,
     "name": "Vanguard S&P 500 ETF",
     "market": "US",
-    "updated": "2026-12-29 21:59"
+    "updated": "2026-12-30 21:12"
   },
   "QQQ": {
-    "price": 678.67,
-    "high": 679.3800048828125,
-    "low": 672.1900024414062,
-    "vol": 28122900,
-    "chgPct": -0.32,
+    "price": 674.72,
+    "high": 679.3300170898438,
+    "low": 673.2999877929688,
+    "vol": 24928400,
+    "chgPct": -0.58,
     "name": "Invesco QQQ Trust, Series 1",
     "market": "US",
-    "updated": "2026-12-29 21:59"
+    "updated": "2026-12-30 21:12"
   },
   "^TWII": {
-    "price": 38774.44,
-    "high": 38928.33984375,
-    "low": 38116.5703125,
+    "price": 39075.91,
+    "high": 39122.55859375,
+    "low": 38373.30859375,
     "vol": 0,
-    "chgPct": 2.39,
+    "chgPct": 3.18,
     "name": "台灣加權指數",
     "market": "INDEX",
-    "updated": "2026-12-29 21:59"
+    "updated": "2026-12-30 21:12"
   },
   "^SOX": {
-    "price": 9825.074,
-    "high": 9866.0302734375,
-    "low": 9571.58984375,
+    "price": 9634.797,
+    "high": 9789.490234375,
+    "low": 9600.1796875,
     "vol": 0,
-    "chgPct": 0.84,
+    "chgPct": -1.94,
     "name": "費城半導體指數",
     "market": "INDEX",
-    "updated": "2026-12-29 21:59"
+    "updated": "2026-12-30 21:12"
   },
   "^GSPC": {
-    "price": 7418.97,
-    "high": 7422.5498046875,
-    "low": 7379.10009765625,
-    "vol": 3919760000,
-    "chgPct": -0.16,
+    "price": 7393.4,
+    "high": 7418.02978515625,
+    "low": 7376.740234375,
+    "vol": 4014760000,
+    "chgPct": -0.34,
     "name": "S&P 500",
     "market": "INDEX",
-    "updated": "2026-12-29 21:59"
+    "updated": "2026-12-30 21:12"
   },
   "2345": {
-    "price": 1710.0,
-    "high": 1710.0,
-    "low": 1630.0,
-    "vol": 4157255,
-    "chgPct": 4.59,
+    "price": 1705.0,
+    "high": 1705.0,
+    "low": 1625.0,
+    "vol": 2172472,
+    "chgPct": -0.29,
     "name": "ACCTON TECHNOLOGY CORP",
     "market": "TW",
     "institutional": {
-      "foreign": 64,
-      "trust": 80,
-      "dealer": 55
+      "foreign": 12,
+      "trust": 48,
+      "dealer": 2
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "2345.TW": {
-    "price": 1710.0,
-    "high": 1710.0,
-    "low": 1630.0,
-    "vol": 4157255,
-    "chgPct": 4.59,
+    "price": 1705.0,
+    "high": 1705.0,
+    "low": 1625.0,
+    "vol": 2172472,
+    "chgPct": -0.29,
     "name": "ACCTON TECHNOLOGY CORP",
     "market": "TW",
     "institutional": {
-      "foreign": 64,
-      "trust": 80,
-      "dealer": 55
+      "foreign": 12,
+      "trust": 48,
+      "dealer": 2
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "2368": {
-    "price": 639.0,
-    "high": 653.0,
-    "low": 612.0,
-    "vol": 7561009,
-    "chgPct": 5.97,
+    "price": 622.0,
+    "high": 631.0,
+    "low": 599.0,
+    "vol": 7513942,
+    "chgPct": -2.66,
     "name": "GOLD CIRCUIT ELECTRONICS CO",
     "market": "TW",
     "institutional": {
-      "foreign": 112,
-      "trust": 76,
-      "dealer": 61
+      "foreign": 100,
+      "trust": 90,
+      "dealer": 76
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   },
   "2368.TW": {
-    "price": 639.0,
-    "high": 653.0,
-    "low": 612.0,
-    "vol": 7561009,
-    "chgPct": 5.97,
+    "price": 622.0,
+    "high": 631.0,
+    "low": 599.0,
+    "vol": 7513942,
+    "chgPct": -2.66,
     "name": "GOLD CIRCUIT ELECTRONICS CO",
     "market": "TW",
     "institutional": {
-      "foreign": 112,
-      "trust": 76,
-      "dealer": 61
+      "foreign": 100,
+      "trust": 90,
+      "dealer": 76
     },
-    "institutional_date": "20261229",
-    "updated": "2026-12-29 21:59"
+    "institutional_date": "20261230",
+    "updated": "2026-12-30 21:12"
   }
 }
